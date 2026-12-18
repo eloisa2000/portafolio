@@ -57,18 +57,17 @@ Las secciones del sitio y su tipo de documento en Sanity:
 
 ## Publicar
 
-Cada push a `main` construye y publica el sitio.
+El sitio está en Netlify (sitio `helloelo`). Cada push a `main` construye y publica el sitio, y cada PR genera una deploy preview.
 
 Para que un cambio hecho en el Studio de Sanity aparezca en la web, hay que volver a construir el sitio. Hasta ahora eso se hacía con un commit vacío ("Reconstruir producción: …"). Con la publicación automática de abajo ya no hace falta.
 
 ### Publicación automática desde Sanity
 
-La idea: Sanity avisa al hosting cada vez que se publica algo, y el hosting vuelve a construir el sitio. Se configura una sola vez, en dos paneles, sin tocar código.
+La idea: Sanity avisa a Netlify cada vez que se publica algo, y Netlify vuelve a construir el sitio. Se configura una sola vez, en dos paneles, sin tocar código.
 
-**1. Crear un "build hook" en el hosting.** Es una URL secreta que, al recibir un POST, construye y publica `main`.
+**1. Crear un "build hook" en Netlify** (sitio `helloelo`). Es una URL secreta que, al recibir un POST, construye y publica `main`.
 
-- Netlify: *Site configuration → Build & deploy → Build hooks → Add build hook*. Nombre `Sanity`, rama `main`.
-- Vercel: *Project → Settings → Git → Deploy Hooks*. Nombre `Sanity`, rama `main`.
+En [app.netlify.com](https://app.netlify.com/projects/helloelo) → *Project configuration → Build & deploy → Continuous deployment → Build hooks → Add build hook*. Nombre `Sanity`, rama `main`.
 
 Copia la URL que te da. Trátala como una contraseña: cualquiera que la tenga puede disparar builds.
 
@@ -86,9 +85,9 @@ Copia la URL que te da. Trátala como una contraseña: cualquiera que la tenga p
 
 El filtro hace que solo se reconstruya al **publicar**, no mientras escribes un borrador.
 
-**3. Probar.** Cambia un texto en el Studio y publícalo. En el panel del hosting debería aparecer un build nuevo a los pocos segundos, y en unos minutos el cambio se ve en elo.pm.
+**3. Probar.** Cambia un texto en el Studio y publícalo. En el panel de Netlify (*Deploys*) debería aparecer un build nuevo a los pocos segundos, y en unos minutos el cambio se ve en elo.pm.
 
-Si publicas varias cosas seguidas se disparan varios builds; el hosting los encola y el último deja el sitio al día.
+Si publicas varias cosas seguidas se disparan varios builds; Netlify los encola y el último deja el sitio al día.
 
 > El cliente de Sanity (`src/lib/sanity.ts`) usa `useCdn: false` a propósito: así un build que parte justo después de publicar lee el contenido nuevo y no una copia vieja en caché.
 
