@@ -45,14 +45,26 @@ const { options, active, label } = Astro.props
     cursor: pointer;
     font-family: var(--font);
     font-size: 1.5rem;
-    color: var(--lila);
+    color: var(--indigo);
     padding: 0;
+    position: relative;
     text-align: left;
     line-height: 1.1;
     white-space: nowrap;
   }
 
-  .wall-filter.active { color: var(--indigo); }
+  /* filtro activo: punto rojo a la izquierda, sin mover el texto */
+  .wall-filter.active::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: var(--red);
+    transform: translateY(-45%);
+    left: -0.6em;
+  }
 
   .wall-filter:hover {
     text-decoration: underline;

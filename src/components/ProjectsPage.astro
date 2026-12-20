@@ -173,14 +173,31 @@ const shareImage = projects[0]?.coverImage
     cursor: pointer;
     font-family: var(--font);
     font-size: 1.5rem;
-    color: var(--lila);
+    color: var(--indigo);
     padding: 0;
+    position: relative;
     text-align: left;
     white-space: nowrap;
     line-height: 1.1;
   }
 
-  .filter-btn.active { color: var(--indigo); }
+  /* filtro activo: punto rojo junto al texto, sin moverlo.
+     En la columna derecha (alineada a la derecha) el punto va al otro lado. */
+  .filter-btn.active::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: var(--red);
+    transform: translateY(-45%);
+    left: -0.6em;
+  }
+  .filter-group.right .filter-btn.active::before {
+    left: auto;
+    right: -0.6em;
+  }
 
   .filter-btn:hover {
     text-decoration: underline;
@@ -282,6 +299,11 @@ const shareImage = projects[0]?.coverImage
     }
 
     .filter-group.right { margin-left: 0; }
+
+    .filter-group.right .filter-btn.active::before {
+      left: -0.6em;
+      right: auto;
+    }
 
     .filter-list {
       flex-direction: row;

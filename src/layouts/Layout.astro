@@ -397,6 +397,8 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     --indigo: #1e1a8e;
     --lila: #8280b2;
     --bg: #faf6f6;
+    /* rojo del submark de 1000gracias: marca el link activo */
+    --red: #D71B1B;
   }
 
   ::selection {
@@ -504,8 +506,19 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     align-items: center;
   }
 
-  .nav-links a { font-size: 1.25rem; color: var(--lila); }
-  .nav-links a.active { color: var(--indigo); }
+  .nav-links a { font-size: 1.25rem; color: var(--indigo); position: relative; }
+  /* sección activa: punto rojo a la izquierda, sin mover el texto */
+  .nav-links a.active::before {
+    content: "";
+    position: absolute;
+    left: -0.6em;
+    top: 50%;
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: var(--red);
+    transform: translateY(-45%);
+  }
 
   .nav-right {
     display: flex;
