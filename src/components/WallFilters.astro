@@ -47,23 +47,20 @@ const { options, active, label } = Astro.props
     font-size: 1.5rem;
     color: var(--indigo);
     padding: 0;
-    position: relative;
     text-align: left;
     line-height: 1.1;
     white-space: nowrap;
   }
 
-  /* filtro activo: punto rojo a la izquierda, sin mover el texto */
-  .wall-filter.active::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    width: 0.32em;
-    height: 0.32em;
-    border-radius: 50%;
-    background: var(--red);
-    transform: translateY(-45%);
-    left: -0.6em;
+  /* filtro activo: cambia de letra (Times itálica; en modo serif, Inter Tight itálica) */
+  .wall-filter.active {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size-adjust: 0.47;
+  }
+  :global(body.serif-mode) .wall-filter.active {
+    font-family: 'Inter Tight', sans-serif;
+    font-size-adjust: none;
   }
 
   .wall-filter:hover {
