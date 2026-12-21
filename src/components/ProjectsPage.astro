@@ -60,13 +60,13 @@ const shareImage = projects[0]?.coverImage
     {/* En móvil se muestra una sola fila; estas pestañas eligen cuál */}
     {allRoles.length > 0 && allSectors.length > 0 && (
     <div class="filter-tabs">
-      <button class="filter-tab active" type="button" data-tab="left" aria-pressed="true">{T.discipline}</button>
-      <button class="filter-tab" type="button" data-tab="right" aria-pressed="false">{T.sector}</button>
+      <button class="filter-tab active" type="button" data-tab="left" aria-pressed="true" aria-controls="filters-left">{T.discipline}</button>
+      <button class="filter-tab" type="button" data-tab="right" aria-pressed="false" aria-controls="filters-right">{T.sector}</button>
     </div>
     )}
 
     {allRoles.length > 0 && (
-    <div class="filter-group left">
+    <div class="filter-group left" id="filters-left">
       <ul class="filter-list" aria-label={T.filterByDiscipline}>
         {allRoles.map((role: any) => (
           <li>
@@ -79,7 +79,7 @@ const shareImage = projects[0]?.coverImage
     )}
 
     {allSectors.length > 0 && (
-    <div class="filter-group right">
+    <div class="filter-group right" id="filters-right">
       <ul class="filter-list" aria-label={T.filterBySector}>
         {allSectors.map((sector: any) => (
           <li>
