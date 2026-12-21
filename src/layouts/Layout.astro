@@ -504,8 +504,17 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     align-items: center;
   }
 
-  .nav-links a { font-size: 1.25rem; color: var(--lila); }
-  .nav-links a.active { color: var(--indigo); }
+  .nav-links a { font-size: 1.25rem; color: var(--indigo); }
+  /* sección activa: cambia de letra (Times itálica; en modo serif, Inter Tight itálica) */
+  .nav-links a.active {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size-adjust: 0.47;
+  }
+  body.serif-mode .nav-links a.active {
+    font-family: 'Inter Tight', sans-serif;
+    font-size-adjust: none;
+  }
 
   .nav-right {
     display: flex;

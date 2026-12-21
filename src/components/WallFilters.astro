@@ -45,14 +45,23 @@ const { options, active, label } = Astro.props
     cursor: pointer;
     font-family: var(--font);
     font-size: 1.5rem;
-    color: var(--lila);
+    color: var(--indigo);
     padding: 0;
     text-align: left;
     line-height: 1.1;
     white-space: nowrap;
   }
 
-  .wall-filter.active { color: var(--indigo); }
+  /* filtro activo: cambia de letra (Times itálica; en modo serif, Inter Tight itálica) */
+  .wall-filter.active {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size-adjust: 0.47;
+  }
+  :global(body.serif-mode) .wall-filter.active {
+    font-family: 'Inter Tight', sans-serif;
+    font-size-adjust: none;
+  }
 
   .wall-filter:hover {
     text-decoration: underline;
