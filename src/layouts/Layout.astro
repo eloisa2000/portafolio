@@ -3,7 +3,6 @@
 import { getProfile, urlFor } from '../lib/sanity'
 import Footer from '../components/Footer.astro'
 import CoverTransition from '../components/CoverTransition.astro'
-import NavWord from '../components/NavWord.astro'
 import { href, langOf, loc, switchPath, ui } from '../lib/i18n'
 
 const profile = await getProfile()
@@ -174,11 +173,11 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     <header class="top-nav">
       <a href={href('/', lang)} class="site-name">{name}</a>
       <nav class="nav-links" aria-label={T.navLabel}>
-        <a href={href('/', lang)} class={activeSection === 'work' ? 'active' : ''} aria-current={activeSection === 'work' && currentPath === '/' ? 'page' : undefined}><NavWord text={T.nav.work} /></a>
-        <a href={href('/workshops', lang)} class={activeSection === 'workshops' ? 'active' : ''}><NavWord text={T.nav.workshops} /></a>
-        <a href={href('/art', lang)} class={activeSection === 'art' ? 'active' : ''}><NavWord text={T.nav.art} /></a>
-        <a href={href('/misc', lang)} class={activeSection === 'misc' ? 'active' : ''}><NavWord text={T.nav.misc} /></a>
-        <a href={href('/about', lang)} class={activeSection === 'about' ? 'active' : ''}><NavWord text={T.nav.about} /></a>
+        <a href={href('/', lang)} class={activeSection === 'work' ? 'active' : ''} aria-current={activeSection === 'work' && currentPath === '/' ? 'page' : undefined}>{T.nav.work}</a>
+        <a href={href('/workshops', lang)} class={activeSection === 'workshops' ? 'active' : ''}>{T.nav.workshops}</a>
+        <a href={href('/art', lang)} class={activeSection === 'art' ? 'active' : ''}>{T.nav.art}</a>
+        <a href={href('/misc', lang)} class={activeSection === 'misc' ? 'active' : ''}>{T.nav.misc}</a>
+        <a href={href('/about', lang)} class={activeSection === 'about' ? 'active' : ''}>{T.nav.about}</a>
       </nav>
       <div class="nav-right">
         <a class="nav-studio" href="https://1000gracias.studio" target="_blank" rel="noopener" aria-label="1000gracias studio">
@@ -550,8 +549,6 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     font-size-adjust: none;
   }
 
-  .top-nav .nav-links a:hover { text-decoration: none; }
-
   .nav-right {
     display: flex;
     align-items: center;
@@ -598,6 +595,7 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     text-decoration-thickness: 0.12em;
     text-decoration-skip-ink: none;
   }
+  .nav-links a:hover,
   .site-name:hover {
     text-decoration: underline;
     text-underline-offset: 0px;
