@@ -4,7 +4,7 @@ import Layout from '../layouts/Layout.astro'
 import Img from './Img.astro'
 import MediaWall from './MediaWall.astro'
 import type { WallRow } from './MediaWall.astro'
-import { getProjects, getWorkshops, slugOf, urlFor } from '../lib/sanity'
+import { getProjects, getWorkshops, HERO, slugOf, urlFor } from '../lib/sanity'
 import { fmtRole, excerpt } from '../lib/labels'
 import { fmtLinkLabel, fmtSector, href, langOf, loc, slugFor, ui } from '../lib/i18n'
 
@@ -132,10 +132,7 @@ let imageCount = 0
         <Img
           image={project.coverImage}
           alt={title}
-          ratio={16 / 7}
-          mobileRatio={32 / 21}
-          widths={[640, 1000, 1400, 2000]}
-          sizes="(max-width: 1000px) 100vw, calc(100vw - 524px)"
+          {...HERO}
           eager
         />
       </figure>
