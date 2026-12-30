@@ -63,6 +63,8 @@ const CARD_FIELDS = `
   coverImage{ ..., ${IMG_META} },
   // Galería mínima, para las selecciones a mano de previews.ts
   "galleryImages": gallery[_type == "image" && defined(asset)]{ _key, showInPreview, asset, crop, hotspot },
+  // Lo mismo para los talleres que agrupan sus imágenes por trabajo
+  "workImages": works[]{ _key, "images": items[_type == "image" && defined(asset)]{ _key, asset, crop, hotspot } },
   // Imágenes que se muestran al hacer hover sobre la portada, si no hay selección a mano
   // en previews.ts. Solo las horizontales:
   // llenan el marco de la portada sin perder casi nada al recortarse.
@@ -77,8 +79,14 @@ const CARD_FIELDS = `
 
 // Cambia las previews automáticas por las elegidas en previews.ts.
 // Lo marcado en Sanity ("showInPreview") manda sobre esa lista.
-function withPicks({ galleryImages, ...entry }: any) {
-  const images: any[] = galleryImages ?? []
+function withPicks({ galleryImages, workImages, ...entry }: any) {
+  const images: any[] = [
+    ...(galleryImages ?? []),
+    // el _key de una imagen solo es único dentro de su trabajo
+    ...(workImages ?? []).flatMap((work: any) =>
+      (work.images ?? []).map((img: any) => ({ ...img, _key: `${work._key}/${img._key}` }))
+    ),
+  ]
   if (images.some((img) => img.showInPreview === true)) return entry
   const picks = (PREVIEW_PICKS[entry._id] ?? [])
     .map((key) => images.find((img) => img._key === key))

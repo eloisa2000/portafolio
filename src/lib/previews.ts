@@ -4,7 +4,8 @@
 // primeras de la galería, y la primera suele ser la misma pantalla.
 //
 // Clave: _id del proyecto en Sanity. Valores: _key de cada imagen en su galería
-// (no cambia al reordenarla). Pueden ser verticales: se recortan al marco.
+// (no cambia al reordenarla); si la imagen está dentro de un trabajo del taller,
+// "_key del trabajo/_key de la imagen". Pueden ser verticales: se recortan al marco.
 // Un proyecto que no está acá usa la selección automática de sanity.ts.
 export const PREVIEW_PICKS: Record<string, string[]> = {
   // GRAZ
@@ -37,6 +38,13 @@ export const PREVIEW_PICKS: Record<string, string[]> = {
   'project-calendario-peso-pluma': ['cal02img', 'cal03img', 'cal04img', 'cal05img'],
   // Dibujo y naturaleza
   'workshop-dibujar-es-descubrir': ['panul16', 'panul8', 'panul7', 'panul17'],
+  // Taller de Interfaces: una imagen de cada trabajo (la portada es de Dylan y el Medallón)
+  'workshop-taller-de-interfaces': [
+    '07-trip-like-a-dream/s2',
+    '06-miku-vs-cinamorroll/s2',
+    '01-bumperbook/s1',
+    '11-awesome-night-legend/s1',
+  ],
   // Taller de Diseño Interactivo
   'workshop-interactive-design-workshop': ['mim03foto00', 'mim08proto0', 'mim09proto0', 'mim05foto00'],
   // Cine en El Tranque: Ciclo de Animación
