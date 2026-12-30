@@ -53,9 +53,11 @@ interface Props {
   useHash?: boolean
   /** en teléfono el muro va en una sola columna (por defecto, dos) */
   oneColumnOnMobile?: boolean
+  /** esquinas de 8 px en las piezas, como las portadas de Work */
+  rounded?: boolean
 }
 
-const { items, rows = [], label, initialGroup = 'all', useHash = false, oneColumnOnMobile = false } = Astro.props
+const { items, rows = [], label, initialGroup = 'all', useHash = false, oneColumnOnMobile = false, rounded = false } = Astro.props
 
 // Ancho de cada columna del muro según el layout (ver CSS más abajo)
 const SIZES = (oneColumnOnMobile ? '(max-width: 1000px) 100vw,' : '(max-width: 1000px) 50vw,') + ' (max-width: 1500px) calc((100vw - 540px) / 2), calc((100vw - 572px) / 3)'
@@ -80,7 +82,7 @@ const T = ui[langOf(Astro.url)]
 let shown = 0
 ---
 
-<div class="wall-root" data-use-hash={useHash ? '' : undefined} data-one-column={oneColumnOnMobile ? '' : undefined}>
+<div class="wall-root" data-use-hash={useHash ? '' : undefined} data-one-column={oneColumnOnMobile ? '' : undefined} data-rounded={rounded ? '' : undefined}>
 
   <!-- Obras por bloque: título + fila horizontal de piezas -->
   {rows.map((row) => {
@@ -207,6 +209,11 @@ let shown = 0
   .media-wall :global(.wall-col) {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  .wall-root[data-rounded] :global(.wall-open) {
+    border-radius: 8px;
+    overflow: hidden;
   }
 
   /* OBRAS POR BLOQUE — título, texto y una fila de piezas de alto fijo */
@@ -826,6 +833,13 @@ let shown = 0
     return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`
   }
 
+  // esquinas de la miniatura, compensadas por la escala de toThumb
+  function thumbRadius(media: HTMLElement, opener: HTMLElement) {
+    const radius = parseFloat(getComputedStyle(opener).borderTopLeftRadius) || 0
+    const scale = opener.getBoundingClientRect().width / media.getBoundingClientRect().width
+    return scale > 0 && Number.isFinite(scale) ? `${radius / scale}px` : '0px'
+  }
+
   function openViewer(opener: HTMLButtonElement) {
     if (!viewer) return
     window.clearTimeout(closing)
@@ -837,8 +851,8 @@ let shown = 0
     if (media && !reduceMotion) {
       media.animate(
         [
-          { transformOrigin: 'top left', transform: toThumb(media, opener) },
-          { transformOrigin: 'top left', transform: 'none' },
+          { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
+          { transformOrigin: 'top left', transform: 'none', borderRadius: '0px' },
         ],
         { duration: 420, easing: EASE }
       )
@@ -860,8 +874,8 @@ let shown = 0
     if (media instanceof HTMLVideoElement) media.pause()
     media.animate(
       [
-        { transformOrigin: 'top left', transform: 'none' },
-        { transformOrigin: 'top left', transform: toThumb(media, opener) },
+        { transformOrigin: 'top left', transform: 'none', borderRadius: '0px' },
+        { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
       ],
       { duration: 260, easing: EASE, fill: 'forwards' }
     )
