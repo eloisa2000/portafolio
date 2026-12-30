@@ -447,6 +447,8 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     --indigo: #1e1a8e;
     --lila: #8280b2;
     --bg: #faf6f6;
+    /* esquinas de todas las imágenes y videos */
+    --radius: 8px;
   }
 
   ::selection {
@@ -498,6 +500,7 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     display: block;
     position: relative;
     overflow: hidden;
+    border-radius: var(--radius);
     background-color: color-mix(in srgb, var(--lila) 14%, transparent);
     background-size: cover;
     background-position: center;

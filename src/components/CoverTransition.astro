@@ -1,6 +1,7 @@
 ---
-// Transición entre la grilla y un proyecto: la miniatura crece hasta ser la portada
-// de la página, y al volver se achica hasta su lugar.
+// Transición entre la grilla y un proyecto, en dos tiempos. Al abrir, la miniatura
+// entera se desliza y crece hasta el ancho de la portada, y ahí se cierra hasta su
+// encuadre. Al volver es al revés: la portada se abre y se desliza a su lugar.
 // Usa View Transitions entre documentos. Donde el navegador no las tiene, o si la
 // persona pidió menos movimiento, la página cambia sin animación.
 // Va en el <head>: `pagereveal` ocurre antes del primer pintado.
@@ -37,6 +38,83 @@
       var r = el.getBoundingClientRect()
       return r.height > 0 && r.bottom > 0 && r.top < innerHeight
     }
+    function boxOf(el) {
+      var r = el.getBoundingClientRect()
+      return { x: r.left, y: r.top, w: r.width, h: r.height }
+    }
+    // Recorte que Sanity hizo de la imagen original: ?rect=x,y,ancho,alto
+    function cropOf(img) {
+      if (!img) return null
+      // en teléfono la portada usa otro recorte, el de <source>
+      var source = img.parentElement.querySelector('source')
+      var url = img.currentSrc || (source && matchMedia(source.media).matches ? source.srcset : img.src)
+      var m = /[?&]rect=(\d+),(\d+),(\d+),(\d+)/.exec(url)
+      return m ? { x: +m[1], y: +m[2], w: +m[3], h: +m[4] } : null
+    }
+    // Sin datos del recorte: la portada es el centro de la miniatura
+    function centerCrop(card, hero) {
+      var k = Math.min(card.w / hero.w, card.h / hero.h)
+      return { x: (card.w - hero.w * k) / 2, y: (card.h - hero.h * k) / 2, w: hero.w * k, h: hero.h * k }
+    }
+
+    // Mueve la imagen con transform y clip-path: mide siempre lo mismo, así no se
+    // deforma ni vuelve a recortarse mientras viaja.
+    // `card` y `hero` son sus lugares en la ventana; los `crop`, qué parte de la
+    // imagen original muestra cada una. Con eso las dos calzan punto por punto.
+    function animateCover(card, cardCrop, hero, heroCrop, opening) {
+      var root = document.documentElement
+      // la miniatura entera, al ancho de la portada
+      var k = hero.w / card.w
+      var w = hero.w
+      var h = card.h * k
+      // la portada, medida sobre esa miniatura (puede sobresalir un poco)
+      var q = w / cardCrop.w
+      var band = { x: (heroCrop.x - cardCrop.x) * q, y: (heroCrop.y - cardCrop.y) * q, w: heroCrop.w * q, h: heroCrop.h * q }
+      var f = hero.w / band.w
+      var move = function (x, y, scale) { return 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')' }
+      var clip = function (top, right, bottom, left, radius) {
+        return 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px round ' + radius + 'px)'
+      }
+      root.style.setProperty('--cover-x', band.x + 'px')
+      root.style.setProperty('--cover-y', band.y + 'px')
+      root.style.setProperty('--cover-w', band.w + 'px')
+      root.style.setProperty('--cover-h', band.h + 'px')
+
+      var SLIDE = 'cubic-bezier(0.5, 0, 0.1, 1)'
+      var FRAME = 'cubic-bezier(0.6, 0, 0.2, 1)'
+      var size = { width: w + 'px', height: h + 'px', transformOrigin: '0 0' }
+      var place = function (left, top, right, bottom) {
+        return { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' }
+      }
+      // si la portada muestra un poco más que la miniatura, esta se estira esos
+      // píxeles por debajo para que el borde salga parejo
+      var full = place(0, 0, w, h)
+      var stretched = place(Math.min(0, band.x), Math.min(0, band.y), Math.max(w, band.x + band.w), Math.max(h, band.y + band.h))
+      var frames = [
+        { t: move(card.x, card.y, 1 / k), c: clip(0, 0, 0, 0, 8 * k), under: full },
+        { t: move(hero.x, hero.y, 1), c: clip(0, 0, 0, 0, 8), under: full },
+        {
+          t: move(hero.x - band.x * f, hero.y - band.y * f, f),
+          c: clip(band.y, w - band.x - band.w, h - band.y - band.h, band.x, 8 / f),
+          under: stretched,
+        },
+      ]
+      if (!opening) frames.reverse()
+      var offsets = opening ? [0, 0.56, 1] : [0, 0.38, 1]
+      var easings = opening ? [SLIDE, FRAME] : [FRAME, SLIDE]
+      var run = function (part, make) {
+        root.animate(
+          frames.map(function (f, i) {
+            return Object.assign({ offset: offsets[i], easing: easings[i] || 'linear' }, make(f))
+          }),
+          { duration: opening ? 900 : 760, fill: 'both', pseudoElement: '::view-transition-' + part + '(cover)' }
+        )
+      }
+      run('group', function (f) { return Object.assign({ transform: f.t }, size) })
+      run('image-pair', function (f) { return { clipPath: f.c } })
+      run(opening ? 'old' : 'new', function (f) { return Object.assign({ right: 'auto', bottom: 'auto' }, f.under) })
+    }
+
     function clearNames() {
       document.querySelectorAll('[data-cover-vt]').forEach(function (el) {
         el.style.viewTransitionName = ''
@@ -47,6 +125,12 @@
       clearNames()
       el.style.viewTransitionName = 'cover'
       el.setAttribute('data-cover-vt', '')
+      // el menú queda siempre por encima de la imagen que viaja
+      var nav = document.querySelector('.top-nav')
+      if (nav) {
+        nav.style.viewTransitionName = 'top-nav'
+        nav.setAttribute('data-cover-vt', '')
+      }
     }
 
     document.addEventListener('click', function (event) {
@@ -71,9 +155,17 @@
         project = path
       }
       if (!el || !onScreen(el)) return event.viewTransition.skipTransition()
-      var img = el.querySelector('img')
+      // viaja la portada, no la imagen del hover que haya quedado a la vista
+      el.querySelectorAll('.preview-img').forEach(function (p) {
+        p.style.transition = 'none'
+        p.classList.remove('on')
+      })
+      var img = el.querySelector('.img-frame img')
       try {
-        sessionStorage.setItem(KEY, JSON.stringify({ project: project, src: (img && img.currentSrc) || '' }))
+        sessionStorage.setItem(
+          KEY,
+          JSON.stringify({ project: project, src: (img && img.currentSrc) || '', box: boxOf(el), crop: cropOf(img) })
+        )
       } catch (e) {
         return event.viewTransition.skipTransition()
       }
@@ -95,26 +187,63 @@
       if (saved) el = opening ? document.querySelector('.project-cover') : cardCover(saved.project)
       if (el && !opening) {
         // la grilla vuelve a donde estaba, sin esperar al script que la restaura
-        var card = el.closest('.project-card')
         try {
           var grid = JSON.parse(sessionStorage.getItem('grid:' + here) || 'null')
           if (sessionStorage.getItem('grid:restore') === here && grid) {
-            if ((grid.role || 'all') !== 'all' || (grid.sector || 'all') !== 'all') el = null
-            else window.scrollTo({ top: grid.y || 0, behavior: 'instant' })
+            document.querySelectorAll('.project-card').forEach(function (c) {
+              var has = function (list, value) {
+                return !value || value === 'all' || (list || '').split(',').indexOf(value) >= 0
+              }
+              c.classList.toggle('hidden', !has(c.dataset.role, grid.role) || !has(c.dataset.sector, grid.sector))
+            })
+            window.scrollTo({ top: grid.y || 0, behavior: 'instant' })
           }
         } catch (e) {}
-        card.style.transition = 'none'
-        card.classList.add('in-view')
+        // ya se habían visto: ninguna repite su entrada
+        var cards = document.querySelectorAll('.project-card')
+        cards.forEach(function (c) {
+          c.style.transition = 'none'
+          c.classList.add('in-view')
+        })
         requestAnimationFrame(function () {
-          requestAnimationFrame(function () { card.style.transition = '' })
+          requestAnimationFrame(function () {
+            cards.forEach(function (c) { c.style.transition = '' })
+          })
         })
       }
       if (!el || !onScreen(el)) return event.viewTransition.skipTransition()
 
-      // mientras carga la imagen en su nuevo tamaño se ve la que ya estaba, no la borrosa
       var frame = el.querySelector('.img-frame')
-      if (frame && saved.src) {
-        frame.style.backgroundImage = 'url("' + saved.src + '")' + (frame.style.backgroundImage ? ', ' + frame.style.backgroundImage : '')
+      var img = frame && frame.querySelector('img')
+      var from = opening ? saved.box : boxOf(el)
+      var hero = opening ? boxOf(el) : saved.box
+      // currentSrc puede faltar todavía; el recorte es el mismo en todos los tamaños
+      var mine = cropOf(img)
+      var cardCrop = opening ? saved.crop : mine
+      var heroCrop = opening ? mine : saved.crop
+      if (!cardCrop || !heroCrop) {
+        cardCrop = { x: 0, y: 0, w: from.w, h: from.h }
+        heroCrop = centerCrop(from, hero)
+      }
+
+      // mientras carga la imagen en su nuevo tamaño se ve la que ya estaba, no la borrosa
+      var src = saved.src
+      try {
+        // al volver sirve la miniatura que se vio al abrir: la portada tiene otro recorte
+        if (opening) sessionStorage.setItem(KEY + ':' + saved.project, src)
+        else src = sessionStorage.getItem(KEY + ':' + saved.project)
+      } catch (e) {}
+      if (frame) frame.classList.add('from-cover')
+      if (frame && src) {
+        var blur = frame.style.backgroundImage
+        frame.style.backgroundImage = 'url("' + src + '")' + (blur ? ', ' + blur : '')
+        if (opening) {
+          // la miniatura, calzada con el recorte de la portada
+          var z = hero.w / heroCrop.w
+          frame.style.backgroundRepeat = 'no-repeat'
+          frame.style.backgroundSize = cardCrop.w * z + 'px ' + cardCrop.h * z + 'px, cover'
+          frame.style.backgroundPosition = (cardCrop.x - heroCrop.x) * z + 'px ' + (cardCrop.y - heroCrop.y) * z + 'px, center'
+        }
       }
       var root = document.documentElement
       root.classList.add(opening ? 'cover-opening' : 'cover-closing')
@@ -123,7 +252,9 @@
         root.classList.remove('cover-opening', 'cover-closing')
         clearNames()
       }
-      event.viewTransition.ready.catch(function () {})
+      event.viewTransition.ready.then(function () {
+        animateCover(from, cardCrop, hero, heroCrop, opening)
+      }, function () {})
       event.viewTransition.finished.then(end, end)
     })
   })()
@@ -135,27 +266,33 @@
     animation-duration: 0.35s;
   }
 
-  ::view-transition-group(cover) {
-    animation-duration: 0.55s;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  }
-
-  /* la miniatura y la portada tienen otra proporción: se recortan, no se deforman */
-  ::view-transition-image-pair(cover) {
-    overflow: hidden;
-    animation: cover-corners 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
-  html.cover-closing::view-transition-image-pair(cover) { animation-direction: reverse; }
+  /* el recorrido lo pone animateCover() */
+  ::view-transition-group(cover) { animation-duration: 0.7s; }
   ::view-transition-old(cover),
   ::view-transition-new(cover) {
-    width: 100%;
+    animation: none;
+    mix-blend-mode: normal;
+    opacity: 1;
     height: 100%;
-    object-fit: cover;
-    animation-duration: 0.3s;
+    object-fit: fill;
   }
 
-  @keyframes cover-corners {
-    from { border-radius: 8px; }
-    to { border-radius: 0; }
+  /* la portada es solo una franja de la imagen entera: va en su lugar, encima de ella */
+  html.cover-opening::view-transition-new(cover),
+  html.cover-closing::view-transition-old(cover) {
+    inset: auto;
+    left: var(--cover-x);
+    top: var(--cover-y);
+    width: var(--cover-w);
+    height: var(--cover-h);
+    z-index: 1;
+  }
+  html.cover-opening::view-transition-new(cover) { animation: cover-show 0.25s ease 0.45s both; }
+  html.cover-closing::view-transition-old(cover) { animation: cover-show 0.3s ease reverse both; }
+  @keyframes cover-show { from { opacity: 0; } }
+
+  html.js .img-frame.from-cover img {
+    transform: none;
+    transition: opacity 0.25s ease;
   }
 </style>

@@ -527,6 +527,7 @@ let imageCount = 0
     display: block;
     aspect-ratio: 16 / 9;
     border: none;
+    border-radius: var(--radius);
     background: #000;
   }
 
@@ -554,6 +555,7 @@ let imageCount = 0
     padding: 0;
     border: none;
     background: none;
+    border-radius: var(--radius);
     cursor: zoom-in;
     font: inherit;
     color: inherit;
@@ -675,6 +677,7 @@ let imageCount = 0
   .entry-viewer .viewer-stage :global(video) {
     display: block;
     object-fit: contain;
+    border-radius: var(--radius);
     cursor: default;
   }
 
@@ -900,6 +903,7 @@ let imageCount = 0
     width: 88px;
     height: 55px;
     object-fit: cover;
+    border-radius: var(--radius);
     flex-shrink: 0;
     background: color-mix(in srgb, var(--lila) 18%, transparent);
     opacity: 0.85;
@@ -1094,6 +1098,13 @@ let imageCount = 0
       return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`
     }
 
+    // esquinas de la imagen de la página, compensadas por la escala de toThumb
+    function thumbRadius(media: HTMLElement, opener: HTMLElement) {
+      const radius = parseFloat(getComputedStyle(opener).borderTopLeftRadius) || 0
+      const scale = opener.getBoundingClientRect().width / media.getBoundingClientRect().width
+      return scale > 0 && Number.isFinite(scale) ? `${radius / scale}px` : '0px'
+    }
+
     function openViewer(opener: HTMLButtonElement) {
       window.clearTimeout(closing)
       viewer!.showModal()
@@ -1103,8 +1114,8 @@ let imageCount = 0
       if (media && !reduceMotion) {
         media.animate(
           [
-            { transformOrigin: 'top left', transform: toThumb(media, opener) },
-            { transformOrigin: 'top left', transform: 'none' },
+            { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
+            { transformOrigin: 'top left', transform: 'none', borderRadius: getComputedStyle(media).borderTopLeftRadius },
           ],
           { duration: 420, easing: EASE }
         )
@@ -1129,8 +1140,8 @@ let imageCount = 0
       if (r.bottom < 0 || r.top > window.innerHeight) opener.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior })
       media.animate(
         [
-          { transformOrigin: 'top left', transform: 'none' },
-          { transformOrigin: 'top left', transform: toThumb(media, opener) },
+          { transformOrigin: 'top left', transform: 'none', borderRadius: getComputedStyle(media).borderTopLeftRadius },
+          { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
         ],
         { duration: 260, easing: EASE, fill: 'forwards' }
       )

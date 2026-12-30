@@ -234,7 +234,7 @@ const shareImage = projects[0]?.coverImage
   .cover-wrap {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius);
     margin-bottom: 0.65rem;
   }
 
@@ -636,6 +636,8 @@ const shareImage = projects[0]?.coverImage
 
       link.addEventListener('pointerenter', start)
       link.addEventListener('pointerleave', stop)
+      // al hacer click vuelve la portada: es la imagen que se abre en el proyecto
+      link.addEventListener('pointerdown', stop)
       link.addEventListener('focus', start)
       link.addEventListener('blur', stop)
     })
