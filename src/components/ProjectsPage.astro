@@ -68,12 +68,12 @@ const shareImage = projects[0]?.coverImage
     {allRoles.length > 0 && (
     <div class="filter-group left" id="filters-left">
       <ul class="filter-list" aria-label={T.filterByDiscipline}>
-        {allRoles.map((role: any) => (
-          <li>
+        {allRoles.map((role: any, i: number) => (
+          <li class="intro-line" style={`--line:${i + 1}`}>
             <button class="filter-btn" data-filter="role" data-value={role} aria-pressed="false">{fmtRole(role, lang)}</button>
           </li>
         ))}
-        <li class="filter-all"><button class="filter-btn active" data-filter="role" data-value="all" aria-pressed="true">{T.all}</button></li>
+        <li class="filter-all intro-line" style={`--line:${allRoles.length + 1}`}><button class="filter-btn active" data-filter="role" data-value="all" aria-pressed="true">{T.all}</button></li>
       </ul>
     </div>
     )}
@@ -81,12 +81,12 @@ const shareImage = projects[0]?.coverImage
     {allSectors.length > 0 && (
     <div class="filter-group right" id="filters-right">
       <ul class="filter-list" aria-label={T.filterBySector}>
-        {allSectors.map((sector: any) => (
-          <li>
+        {allSectors.map((sector: any, i: number) => (
+          <li class="intro-line" style={`--line:${i + 1}`}>
             <button class="filter-btn" data-filter="sector" data-value={sector} aria-pressed="false">{fmtSector(sector, lang)}</button>
           </li>
         ))}
-        <li class="filter-all"><button class="filter-btn active" data-filter="sector" data-value="all" aria-pressed="true">{T.all}</button></li>
+        <li class="filter-all intro-line" style={`--line:${allSectors.length + 1}`}><button class="filter-btn active" data-filter="sector" data-value="all" aria-pressed="true">{T.all}</button></li>
       </ul>
     </div>
     )}
@@ -349,7 +349,7 @@ const shareImage = projects[0]?.coverImage
     .filter-list li { flex-shrink: 0; }
 
     /* "All" va primero para que siempre quede a la vista */
-    .filter-all { order: -1; }
+    .filter-all { order: -1; --line: 0 !important; }
 
     .filter-btn {
       font-size: 1rem;
@@ -434,7 +434,10 @@ const shareImage = projects[0]?.coverImage
   const filtersEl = document.querySelector<HTMLElement>('.filters')
   const tabs = document.querySelectorAll<HTMLButtonElement>('.filter-tab')
   function showGroup(side: string) {
-    if (filtersEl) filtersEl.dataset.show = side
+    if (filtersEl) {
+      filtersEl.dataset.show = side
+      filtersEl.classList.add('intro-done') // la fila que se muestra no repite la entrada
+    }
     tabs.forEach((t) => {
       const on = t.dataset.tab === side
       t.classList.toggle('active', on)

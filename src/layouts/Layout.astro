@@ -81,7 +81,18 @@ const sectionHeadlines: Record<string, string | undefined> = {
   about: loc(profile, 'headline_about', lang),
 }
 const HEADLINE = headline?.trim() || sectionHeadlines[activeSection]?.trim() || DEFAULT_HEADLINE
-const headlineHtml = highlight(HEADLINE, HEADLINE_ACCENTS)
+
+// Cada palabra va en su propio <span> para que la frase entre palabra por palabra al cargar.
+// La puntuación queda pegada a su palabra y un acento de varias palabras se reparte entre ellas.
+const headlineWords = highlight(HEADLINE, HEADLINE_ACCENTS)
+  .replace(/<span class="serif">([^<]*)<\/span>/g, (_, words: string) =>
+    words.replace(/\S+/g, '<span class="serif">$&</span>')
+  )
+  .split(/\s+(?![^<]*>)/)
+  .filter(Boolean)
+const headlineHtml = headlineWords
+  .map((word, i) => `<span class="intro-word" style="--word:${i}">${word}</span>`)
+  .join(' ')
 const HeadlineTag = headlineAsH1 ? 'h1' : 'p'
 
 // ── SEO ────────────────────────────────────────────────────
@@ -120,6 +131,12 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
       // Marca que hay JS: las animaciones de entrada solo se activan con esta clase,
       // asi sin JS todo el contenido se ve igual.
       document.documentElement.classList.add('js')
+      // Al volver a una grilla que ya se había visto, el sidebar no repite su entrada.
+      try {
+        if (sessionStorage.getItem('grid:restore') === (location.pathname.replace(/\/+$/, '') || '/')) {
+          document.documentElement.classList.add('intro-seen')
+        }
+      } catch (e) {}
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -208,7 +225,7 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
 
     <div class="page-body">
 
-      <aside class="sidebar">
+      <aside class="sidebar" style={`--words:${headlineWords.length}`}>
         <div class="profile-header">
           {profile?.photo && (
             <img
@@ -621,6 +638,36 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
   }
 
   .sidebar-content { flex: 1; }
+
+  /* ENTRADA DEL SIDEBAR — primero la frase, palabra por palabra; después la lista
+     (disciplinas, categorías), línea por línea. Es solo CSS: parte desde el primer
+     pintado y no depende del JS. --word, --line y --words vienen del HTML. */
+  .intro-word { display: inline-block; }
+
+  @keyframes intro-in {
+    from { opacity: 0; transform: var(--intro-from); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.intro-seen) .intro-word,
+    html:not(.intro-seen) .intro-line {
+      --intro-from: translateY(0.4em);
+      animation: intro-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    html:not(.intro-seen) .intro-word {
+      animation-delay: calc(0.1s + var(--word) * 0.07s);
+    }
+    html:not(.intro-seen) .intro-line {
+      animation-delay: calc(0.25s + var(--words) * 0.07s + var(--line) * 0.06s);
+    }
+    /* al cambiar de pestaña en móvil la fila aparece de inmediato */
+    html .intro-done .intro-line.intro-line { animation: none; }
+  }
+  @media (max-width: 1000px) and (prefers-reduced-motion: no-preference) {
+    /* en móvil la lista es una fila: entra de lado */
+    html:not(.intro-seen) .intro-line { --intro-from: translateX(0.75rem); }
+  }
 
   /* FOOTER — estilos compartidos para ambas versiones */
   .footer {

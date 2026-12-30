@@ -17,8 +17,8 @@ const { options, active, label } = Astro.props
 ---
 
 <ul class="wall-filters" aria-label={label}>
-  {options.map((o) => (
-    <li>
+  {options.map((o, i) => (
+    <li class="intro-line" style={`--line:${i + 1}`}>
       <button
         class:list={['wall-filter', { active: o.value === active }]}
         type="button"
