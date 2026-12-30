@@ -403,23 +403,79 @@ const shareImage = projects[0]?.coverImage
   let activeRole = 'all'
   let activeSector = 'all'
 
-  function applyFilters() {
-    cards.forEach((card) => {
-      const roles = card.dataset.role?.split(',') ?? []
-      const sectors = card.dataset.sector?.split(',') ?? []
-      const roleMatch = activeRole === 'all' || roles.includes(activeRole)
-      const sectorMatch = activeSector === 'all' || sectors.includes(activeSector)
-      const show = roleMatch && sectorMatch
-      const wasHidden = card.classList.contains('hidden')
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const inWindow = (r: DOMRect) => r.height > 0 && r.bottom > 0 && r.top < window.innerHeight
+  let filterRun = 0
 
-      card.classList.toggle('hidden', !show)
+  function matches(card: HTMLElement) {
+    const roles = card.dataset.role?.split(',') ?? []
+    const sectors = card.dataset.sector?.split(',') ?? []
+    return (activeRole === 'all' || roles.includes(activeRole)) && (activeSector === 'all' || sectors.includes(activeSector))
+  }
 
-      // las tarjetas que vuelven a aparecer entran con la misma animación
-      if (show && wasHidden) {
-        card.classList.remove('in-view')
-        requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('in-view')))
-      }
+  // Deja la tarjeta visible sin su animación de entrada
+  function settle(card: HTMLElement) {
+    if (card.classList.contains('in-view')) return
+    card.style.transition = 'none'
+    card.classList.add('in-view')
+    void card.offsetWidth
+    card.style.transition = ''
+  }
+
+  // Los que no calzan se desvanecen, los que quedan se deslizan a su nuevo lugar
+  // y los que vuelven aparecen. Solo se anima lo que está en pantalla.
+  function applyFilters(animate = true) {
+    const run = ++filterRun
+    const list = Array.from(cards)
+    const moving = animate && !calm.matches
+
+    // posición de partida, contando una animación que todavía no termina
+    const before = new Map<HTMLElement, DOMRect>()
+    if (moving) list.forEach((c) => !c.classList.contains('hidden') && before.set(c, c.getBoundingClientRect()))
+    list.forEach((c) => c.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel()))
+
+    const place = () => {
+      if (run !== filterRun) return
+      list.forEach((c) => {
+        c.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel())
+        c.classList.toggle('hidden', !matches(c))
+      })
+      if (!moving) return
+      list.forEach((card) => {
+        if (card.classList.contains('hidden')) return
+        const to = card.getBoundingClientRect()
+        if (!inWindow(to)) return
+        settle(card)
+        const from = before.get(card)
+        if (from && inWindow(from)) {
+          const end = card.getBoundingClientRect()
+          const dx = from.left - end.left
+          const dy = from.top - end.top
+          if (!dx && !dy) return
+          card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+            duration: 500,
+            easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+          })
+        } else {
+          card.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], {
+            duration: 350,
+            delay: 150,
+            easing: 'ease',
+            fill: 'backwards',
+          })
+        }
+      })
+    }
+
+    const leaving = list.filter((c) => {
+      const r = before.get(c)
+      return r && inWindow(r) && !matches(c)
     })
+    if (leaving.length === 0) return place()
+    leaving.forEach((c) =>
+      c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.94)' }], { duration: 160, fill: 'forwards' })
+    )
+    window.setTimeout(place, 160)
   }
 
   function updateActiveButtons() {
@@ -486,7 +542,7 @@ const shareImage = projects[0]?.coverImage
         activeSector = saved.sector ?? 'all'
         if (activeSector !== 'all') showGroup('right')
         updateActiveButtons()
-        applyFilters()
+        applyFilters(false)
         // sin animación de entrada: se vuelve a una página que ya se había visto
         cards.forEach((card) => card.classList.add('in-view'))
         const go = () => window.scrollTo({ top: saved.y ?? 0, behavior: 'instant' as ScrollBehavior })

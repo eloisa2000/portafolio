@@ -2,6 +2,7 @@
 // src/layouts/Layout.astro
 import { getProfile, urlFor } from '../lib/sanity'
 import Footer from '../components/Footer.astro'
+import CoverTransition from '../components/CoverTransition.astro'
 import { href, langOf, loc, switchPath, ui } from '../lib/i18n'
 
 const profile = await getProfile()
@@ -167,6 +168,7 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
     {ldBlocks.map((block) => (
       <script type="application/ld+json" set:html={JSON.stringify(block).replace(/</g, '\\u003c')} />
     ))}
+    {(activeSection === 'work' || activeSection === 'workshops') && <CoverTransition />}
     <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
     <link rel="icon" type="image/png" href="/favicon.png?v=2" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -196,6 +198,7 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
       </nav>
       <div class="nav-right">
         <a class="nav-studio" href="https://1000gracias.studio" target="_blank" rel="noopener" aria-label="1000gracias studio">
+          <span class="studio-name" aria-hidden="true"><span>1000gracias ↗</span></span>
           <svg width="15" height="15" viewBox="0 0 163 163" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M142.353 19.9421C176.155 53.7445 165.027 97.421 131.224 131.223C97.4219 165.026 53.7454 176.154 19.943 142.352C-13.8595 108.549 -1.34035 66.2637 32.4621 32.4612C66.2646 -1.34126 108.55 -13.8604 142.353 19.9421Z" fill="#D71B1B"/>
           </svg>
@@ -253,6 +256,8 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
 
     </div>
 
+    <div id="page-end" hidden></div>
+
     <!-- Footer de mobile: al final de la página -->
     <Footer profile={profile} variant="mobile" />
 
@@ -304,11 +309,39 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
       updateClock()
       setInterval(updateClock, 1000)
 
-      document.getElementById('theme-toggle')?.addEventListener('click', () => {
-        const isDark = document.documentElement.classList.toggle('dark')
-        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
-        try { localStorage.setItem('theme', isDark ? 'dark' : 'light') } catch (e) {}
+      // Modo claro / oscuro: el color nuevo se expande en círculo desde el botón.
+      // Sin View Transitions (o con menos movimiento) queda el fundido de siempre.
+      const themeToggle = document.getElementById('theme-toggle')
+      let themeSwaps = 0
+      themeToggle?.addEventListener('click', () => {
+        const root = document.documentElement
+        const swap = () => {
+          const isDark = root.classList.toggle('dark')
+          root.style.colorScheme = isDark ? 'dark' : 'light'
+          try { localStorage.setItem('theme', isDark ? 'dark' : 'light') } catch (e) {}
+        }
+        if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return swap()
+
+        const r = themeToggle.getBoundingClientRect()
+        const x = r.left + r.width / 2
+        const y = r.top + r.height / 2
+        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+        root.style.setProperty('--swap-x', `${x}px`)
+        root.style.setProperty('--swap-y', `${y}px`)
+        root.style.setProperty('--swap-r', `${Math.ceil(radius)}px`)
+        root.classList.add('theme-swap')
+        const id = ++themeSwaps
+        const end = () => {
+          // si se volvió a tocar antes de terminar, limpia la última
+          if (id === themeSwaps) root.classList.remove('theme-swap')
+        }
+        const transition = document.startViewTransition(swap)
+        transition.ready.catch(() => {})
+        transition.finished.then(end, end)
       })
+
+      // iOS solo aplica :active si la página escucha los toques
+      document.addEventListener('touchstart', () => {}, { passive: true })
       document.getElementById('font-toggle')?.addEventListener('click', () => {
         const isSerif = document.body.classList.toggle('serif-mode')
         try { localStorage.setItem('font', isSerif ? 'serif' : 'sans') } catch (e) {}
@@ -590,8 +623,62 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
   .nav-lang { font-size: 1.25rem; color: var(--indigo); cursor: pointer; }
   /* submark de 1000gracias: enlace al estudio */
   .nav-studio { display: flex; align-items: center; padding: 0.6rem 0.35rem; margin: -0.6rem -0.35rem; }
-  .nav-studio svg { display: block; transition: transform 0.25s ease; }
-  .nav-studio:hover svg { transform: rotate(90deg); }
+  .top-nav .nav-studio:hover { text-decoration: none; }
+  .nav-studio svg { display: block; flex-shrink: 0; transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .nav-studio:hover svg,
+  .nav-studio:focus-visible svg { transform: rotate(180deg) scale(1.25); }
+
+  /* el nombre del estudio se despliega junto al punto (solo con mouse y si hay espacio) */
+  .studio-name { display: none; }
+  @media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+    .studio-name {
+      display: grid;
+      grid-template-columns: 0fr;
+      opacity: 0;
+      font-size: 1.25rem;
+      line-height: 1.2;
+      color: var(--indigo);
+      transition: grid-template-columns 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.25s ease, color 0.35s ease;
+    }
+    .studio-name > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+    .studio-name > span::after { content: ''; display: inline-block; width: 0.5rem; }
+    .nav-studio:hover .studio-name,
+    .nav-studio:focus-visible .studio-name { grid-template-columns: 1fr; opacity: 1; }
+  }
+
+  /* CAMBIO DE MODO — círculo que se abre desde el asterisco, que gira */
+  html.theme-swap *,
+  html.theme-swap *::before,
+  html.theme-swap *::after { transition: none !important; }
+  html.theme-swap::view-transition-old(root) { animation: none; }
+  html.theme-swap::view-transition-new(root) {
+    animation: theme-open 0.75s cubic-bezier(0.65, 0, 0.35, 1) both;
+    mix-blend-mode: normal;
+  }
+  html.theme-swap #theme-toggle svg { animation: theme-spin 0.75s cubic-bezier(0.65, 0, 0.35, 1); }
+  @keyframes theme-open {
+    from { clip-path: circle(0 at var(--swap-x) var(--swap-y)); }
+    to { clip-path: circle(var(--swap-r) at var(--swap-x) var(--swap-y)); }
+  }
+  @keyframes theme-spin { from { transform: rotate(-180deg); } }
+
+  /* RESPUESTA AL TOCAR — miniaturas y botones ceden un poco y vuelven */
+  @media (prefers-reduced-motion: no-preference) {
+    .cover-wrap,
+    .wall-open,
+    .filter-btn,
+    .filter-tab,
+    .wall-filter,
+    .icon-btn {
+      transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.35s ease;
+    }
+    .project-card a:active .cover-wrap,
+    .wall-open:active { transform: scale(0.965); transition-duration: 0.12s; }
+    .filter-btn:active,
+    .filter-tab:active,
+    .wall-filter:active,
+    .icon-btn:active { transform: scale(0.9); transition-duration: 0.08s; }
+  }
 
   /* PAGE BODY */
   .page-body {
