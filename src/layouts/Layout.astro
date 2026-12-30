@@ -30,6 +30,11 @@ const lang = langOf(Astro.url)
 const other = lang === 'en' ? 'es' : 'en'
 const T = ui[lang]
 
+// Botón ⟷ para cambiar la tipografía: oculto por ahora. Con `true` vuelve a aparecer.
+// Mientras está oculto, la tipografía guardada de visitas anteriores no se aplica
+// (si no, quien la haya cambiado no podría volver a la normal).
+const SHOW_FONT_TOGGLE: boolean = false
+
 const name = profile?.name ?? 'Eloísa Nieto'
 
 // Encabezado del sitio: se edita en Sanity (Perfil → bio_en).
@@ -180,12 +185,14 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
   </head>
   <body>
 
+    {SHOW_FONT_TOGGLE && (
     <script is:inline>
       // El modo oscuro ya se aplico en el head. Aqui solo la tipografia.
       try {
         if (localStorage.getItem('font') === 'serif') document.body.classList.add('serif-mode')
       } catch (e) {}
     </script>
+    )}
 
     <header class="top-nav">
       <a href={href('/', lang)} class="site-name">{name}</a>
@@ -203,14 +210,16 @@ const ldBlocks = [personLd, jsonLd].filter(Boolean)
             <path d="M142.353 19.9421C176.155 53.7445 165.027 97.421 131.224 131.223C97.4219 165.026 53.7454 176.154 19.943 142.352C-13.8595 108.549 -1.34035 66.2637 32.4621 32.4612C66.2646 -1.34126 108.55 -13.8604 142.353 19.9421Z" fill="#D71B1B"/>
           </svg>
         </a>
-        <button class="icon-btn" id="font-toggle" aria-label={T.fontToggle}>
-          <svg class="arrow-sans" width="23" height="14" viewBox="0 0 23 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M6.64062 13.2812L0 6.64062L6.64062 0L8.28125 1.65039L4.49219 5.44922H18.3984L14.5898 1.65039L16.2402 0L22.8711 6.64062L16.2402 13.2812L14.5898 11.6309L18.3984 7.8418H4.49219L8.28125 11.6309L6.64062 13.2812Z" fill="currentColor"/>
-          </svg>
-          <svg class="arrow-serif" width="19" height="8" viewBox="0 0 19 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18.4473 3.30078V3.74023C17.8353 4.02018 17.2331 4.39779 16.6406 4.87305C16.0482 5.34831 15.3288 6.06771 14.4824 7.03125H13.7012C14.1504 5.91146 14.7819 4.89909 15.5957 3.99414H2.85156C3.66536 4.89909 4.29688 5.91146 4.74609 7.03125H3.96484C3.11849 6.06771 2.39909 5.34831 1.80664 4.87305C1.21419 4.39779 0.611979 4.02018 0 3.74023V3.30078C0.611979 3.01432 1.21419 2.63672 1.80664 2.16797C2.39909 1.69271 3.11849 0.970052 3.96484 0H4.74609C4.29688 1.11979 3.66536 2.13216 2.85156 3.03711H15.5957C14.7819 2.13216 14.1504 1.11979 13.7012 0H14.4824C15.3288 0.970052 16.0482 1.69271 16.6406 2.16797C17.2331 2.63672 17.8353 3.01432 18.4473 3.30078Z" fill="currentColor"/>
-          </svg>
-        </button>
+        {SHOW_FONT_TOGGLE && (
+          <button class="icon-btn" id="font-toggle" aria-label={T.fontToggle}>
+            <svg class="arrow-sans" width="23" height="14" viewBox="0 0 23 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6.64062 13.2812L0 6.64062L6.64062 0L8.28125 1.65039L4.49219 5.44922H18.3984L14.5898 1.65039L16.2402 0L22.8711 6.64062L16.2402 13.2812L14.5898 11.6309L18.3984 7.8418H4.49219L8.28125 11.6309L6.64062 13.2812Z" fill="currentColor"/>
+            </svg>
+            <svg class="arrow-serif" width="19" height="8" viewBox="0 0 19 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18.4473 3.30078V3.74023C17.8353 4.02018 17.2331 4.39779 16.6406 4.87305C16.0482 5.34831 15.3288 6.06771 14.4824 7.03125H13.7012C14.1504 5.91146 14.7819 4.89909 15.5957 3.99414H2.85156C3.66536 4.89909 4.29688 5.91146 4.74609 7.03125H3.96484C3.11849 6.06771 2.39909 5.34831 1.80664 4.87305C1.21419 4.39779 0.611979 4.02018 0 3.74023V3.30078C0.611979 3.01432 1.21419 2.63672 1.80664 2.16797C2.39909 1.69271 3.11849 0.970052 3.96484 0H4.74609C4.29688 1.11979 3.66536 2.13216 2.85156 3.03711H15.5957C14.7819 2.13216 14.1504 1.11979 13.7012 0H14.4824C15.3288 0.970052 16.0482 1.69271 16.6406 2.16797C17.2331 2.63672 17.8353 3.01432 18.4473 3.30078Z" fill="currentColor"/>
+            </svg>
+          </button>
+        )}
         <button class="icon-btn" id="theme-toggle" aria-label={T.themeToggle}>
           <svg class="ast-sans" width="14" height="15" viewBox="0 0 14 15" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5.34545 14.2206L5.66788 9.43515L1.68 12.1164L0 9.23152L4.3103 7.12727L0 5.02303L1.68 2.10424L5.66788 4.78545L5.34545 0H8.65454L8.34909 4.78545L12.337 2.10424L14 5.02303L9.70667 7.12727L14 9.23152L12.337 12.1164L8.34909 9.43515L8.65454 14.2206H5.34545Z" fill="currentColor"/>
