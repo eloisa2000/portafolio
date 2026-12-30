@@ -4,7 +4,7 @@
 // Work filtra por role y sector; Workshops, por sus tags.
 import Layout from '../layouts/Layout.astro'
 import Img from './Img.astro'
-import { urlFor, WORKSHOP_ROLE } from '../lib/sanity'
+import { HERO, srcsetFor, urlFor, WORKSHOP_ROLE } from '../lib/sanity'
 import { fmtRole } from '../lib/labels'
 import { fmtSector, href, langOf, loc, slugFor, ui } from '../lib/i18n'
 
@@ -107,7 +107,11 @@ const shareImage = projects[0]?.coverImage
           data-sector={project.sector?.join(',')}
         >
           <a href={href(`${basePath}/${slugFor(project, lang)}`, lang)}>
-            <div class="cover-wrap" data-previews={previews.length > 0 ? JSON.stringify(previews) : undefined}>
+            <div class="cover-wrap" data-previews={previews.length > 0 ? JSON.stringify(previews) : undefined}
+              data-hero={project.coverImage ? srcsetFor(project.coverImage, HERO.widths, HERO.ratio) : undefined}
+              data-hero-mobile={project.coverImage ? srcsetFor(project.coverImage, HERO.widths, HERO.mobileRatio) : undefined}
+              data-hero-sizes={HERO.sizes}
+            >
               {project.coverImage ? (
                 <Img
                   image={project.coverImage}
@@ -234,7 +238,7 @@ const shareImage = projects[0]?.coverImage
   .cover-wrap {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--radius);
     margin-bottom: 0.65rem;
   }
 
@@ -572,6 +576,24 @@ const shareImage = projects[0]?.coverImage
     cards.forEach((card) => card.classList.add('in-view'))
   }
 
+  // ── Portada en grande, antes de abrir ─────────────────────
+  // Al apuntar o tocar un proyecto se adelanta la descarga de su portada, para
+  // que la transición termine con la imagen nítida y no con la miniatura estirada.
+  document.querySelectorAll<HTMLElement>('.cover-wrap[data-hero]').forEach((wrap) => {
+    const link = wrap.closest('a')
+    let hero: HTMLImageElement | undefined
+    function preload() {
+      if (hero) return
+      const mobile = window.matchMedia('(max-width: 1000px)').matches
+      hero = new Image()
+      hero.sizes = wrap.dataset.heroSizes ?? '100vw'
+      hero.srcset = (mobile ? wrap.dataset.heroMobile : wrap.dataset.hero) ?? ''
+    }
+    for (const type of ['pointerenter', 'pointerdown', 'focus']) {
+      link?.addEventListener(type, preload, { passive: true })
+    }
+  })
+
   // ── Previews al hacer hover ───────────────────────────────
   // Sobre la portada se van mostrando otras imágenes del proyecto.
   // Solo en dispositivos con puntero (en touch no existe el hover),
@@ -636,6 +658,8 @@ const shareImage = projects[0]?.coverImage
 
       link.addEventListener('pointerenter', start)
       link.addEventListener('pointerleave', stop)
+      // al hacer click vuelve la portada: es la imagen que se abre en el proyecto
+      link.addEventListener('pointerdown', stop)
       link.addEventListener('focus', start)
       link.addEventListener('blur', stop)
     })

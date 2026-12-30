@@ -20,6 +20,26 @@ export function urlFor(source: SanityImageSource) {
   return builder.image(source)
 }
 
+/** Lista srcset de una imagen, recortada a `ratio` (ancho / alto) si se pasa */
+export function srcsetFor(source: SanityImageSource, widths: number[], ratio?: number) {
+  return widths.map((w) => `${sizedUrl(source, w, ratio)} ${w}w`).join(', ')
+}
+
+export function sizedUrl(source: SanityImageSource, w: number, ratio?: number) {
+  let b = urlFor(source).width(w).auto('format').quality(80)
+  if (ratio) b = b.height(Math.round(w / ratio)).fit('crop')
+  return b.url()
+}
+
+// Portada dentro del proyecto. La grilla la usa también para adelantar la descarga
+// (ver ProjectsPage), así que las dos tienen que pedir exactamente la misma imagen.
+export const HERO = {
+  ratio: 16 / 7,
+  mobileRatio: 32 / 21,
+  widths: [640, 1000, 1400, 2000],
+  sizes: '(max-width: 1000px) 100vw, calc(100vw - 524px)',
+}
+
 // Datos extra de cada imagen: miniatura borrosa (lqip) y dimensiones,
 // para reservar el espacio y animar la carga.
 export const IMG_META = `"lqip": asset->metadata.lqip, "dims": asset->metadata.dimensions`

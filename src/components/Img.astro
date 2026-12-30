@@ -2,7 +2,7 @@
 // Imagen de Sanity con srcset, tamaño reservado (sin saltos de layout)
 // y entrada suave: se ve primero una miniatura borrosa (lqip) y la imagen
 // real aparece con un fundido cuando termina de cargar.
-import { urlFor } from '../lib/sanity'
+import { sizedUrl, srcsetFor } from '../lib/sanity'
 
 interface Props {
   image: any
@@ -34,14 +34,8 @@ const {
 const natural = image?.crop ? undefined : image?.dims?.aspectRatio
 const r = ratio ?? natural
 
-function make(w: number, cut = ratio) {
-  let b = urlFor(image).width(w).auto('format').quality(80)
-  if (cut) b = b.height(Math.round(w / cut)).fit('crop')
-  return b.url()
-}
-
-const srcset = widths.map((w) => `${make(w)} ${w}w`).join(', ')
-const mobileSrcset = mobileRatio ? widths.map((w) => `${make(w, mobileRatio)} ${w}w`).join(', ') : undefined
+const srcset = srcsetFor(image, widths, ratio)
+const mobileSrcset = mobileRatio ? srcsetFor(image, widths, mobileRatio) : undefined
 const baseW = widths[Math.min(1, widths.length - 1)]
 
 const loadAttrs = {
@@ -61,11 +55,11 @@ const style = [
   {mobileSrcset ? (
     <picture>
       <source media="(max-width: 1000px)" srcset={mobileSrcset} sizes={sizes} />
-      <img src={make(baseW)} srcset={srcset} sizes={sizes} alt={alt} {...loadAttrs} />
+      <img src={sizedUrl(image, baseW, ratio)} srcset={srcset} sizes={sizes} alt={alt} {...loadAttrs} />
     </picture>
   ) : (
     <img
-      src={make(baseW)}
+      src={sizedUrl(image, baseW, ratio)}
       srcset={srcset}
       sizes={sizes}
       alt={alt}

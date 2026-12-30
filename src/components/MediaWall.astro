@@ -53,11 +53,9 @@ interface Props {
   useHash?: boolean
   /** en teléfono el muro va en una sola columna (por defecto, dos) */
   oneColumnOnMobile?: boolean
-  /** esquinas de 8 px en las piezas, como las portadas de Work */
-  rounded?: boolean
 }
 
-const { items, rows = [], label, initialGroup = 'all', useHash = false, oneColumnOnMobile = false, rounded = false } = Astro.props
+const { items, rows = [], label, initialGroup = 'all', useHash = false, oneColumnOnMobile = false } = Astro.props
 
 // Ancho de cada columna del muro según el layout (ver CSS más abajo)
 const SIZES = (oneColumnOnMobile ? '(max-width: 1000px) 100vw,' : '(max-width: 1000px) 50vw,') + ' (max-width: 1500px) calc((100vw - 540px) / 2), calc((100vw - 572px) / 3)'
@@ -82,7 +80,7 @@ const T = ui[langOf(Astro.url)]
 let shown = 0
 ---
 
-<div class="wall-root" data-use-hash={useHash ? '' : undefined} data-one-column={oneColumnOnMobile ? '' : undefined} data-rounded={rounded ? '' : undefined}>
+<div class="wall-root" data-use-hash={useHash ? '' : undefined} data-one-column={oneColumnOnMobile ? '' : undefined}>
 
   <!-- Obras por bloque: título + fila horizontal de piezas -->
   {rows.map((row) => {
@@ -211,8 +209,8 @@ let shown = 0
     min-width: 0;
   }
 
-  .wall-root[data-rounded] :global(.wall-open) {
-    border-radius: 8px;
+  .wall-root :global(.wall-open) {
+    border-radius: var(--radius);
     overflow: hidden;
   }
 
@@ -513,6 +511,7 @@ let shown = 0
     width: auto;
     height: auto;
     object-fit: contain;
+    border-radius: var(--radius);
     cursor: default;
   }
 
@@ -852,7 +851,7 @@ let shown = 0
       media.animate(
         [
           { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
-          { transformOrigin: 'top left', transform: 'none', borderRadius: '0px' },
+          { transformOrigin: 'top left', transform: 'none', borderRadius: getComputedStyle(media).borderTopLeftRadius },
         ],
         { duration: 420, easing: EASE }
       )
@@ -874,7 +873,7 @@ let shown = 0
     if (media instanceof HTMLVideoElement) media.pause()
     media.animate(
       [
-        { transformOrigin: 'top left', transform: 'none', borderRadius: '0px' },
+        { transformOrigin: 'top left', transform: 'none', borderRadius: getComputedStyle(media).borderTopLeftRadius },
         { transformOrigin: 'top left', transform: toThumb(media, opener), borderRadius: thumbRadius(media, opener) },
       ],
       { duration: 260, easing: EASE, fill: 'forwards' }
