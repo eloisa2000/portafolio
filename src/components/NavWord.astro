@@ -1,0 +1,86 @@
+---
+// Palabra del menú: al pasar el mouse, sus letras cambian de a una a la letra
+// de la sección activa (Times itálica; en modo serif, Inter Tight itálica).
+// Las dos versiones completas van ocultas en ::before y ::after para reservar el
+// ancho mayor: así el resto del menú no se mueve.
+interface Props {
+  text: string
+}
+const { text } = Astro.props
+---
+
+<span class="nav-word" data-text={text}><span class="sr">{text}</span><span class="letters" aria-hidden="true">{[...text].map((c, i) => <span style={`--i:${i}`}>{c}</span>)}</span></span>
+
+<style>
+  .nav-word {
+    position: relative;
+    display: inline-grid;
+    white-space: pre;
+  }
+
+  .nav-word::before,
+  .nav-word::after {
+    content: attr(data-text);
+    visibility: hidden;
+  }
+
+  .nav-word::before,
+  .nav-word::after,
+  .letters {
+    grid-area: 1 / 1;
+  }
+
+  .nav-word::before {
+    font-family: var(--font);
+    font-style: normal;
+    font-size-adjust: none;
+  }
+  :global(body.serif-mode) .nav-word::before { font-size-adjust: 0.47; }
+
+  .nav-word::after,
+  :global(a.active) .letters span {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size-adjust: 0.47;
+  }
+  :global(body.serif-mode) .nav-word::after,
+  :global(body.serif-mode a.active) .letters span {
+    font-family: 'Inter Tight', sans-serif;
+    font-size-adjust: none;
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* la letra no se puede fundir: cada una cambia de golpe, con un retraso según su lugar */
+  .letters span {
+    transition:
+      font-family 0s calc(var(--i) * 32ms) allow-discrete,
+      font-style 0s calc(var(--i) * 32ms) allow-discrete,
+      font-size-adjust 0s calc(var(--i) * 32ms) allow-discrete,
+      color 0.35s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(a:hover) .letters span,
+    :global(a:focus-visible) .letters span {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size-adjust: 0.47;
+    }
+    :global(body.serif-mode a:hover) .letters span,
+    :global(body.serif-mode a:focus-visible) .letters span {
+      font-family: 'Inter Tight', sans-serif;
+      font-size-adjust: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .letters span { transition: none; }
+  }
+</style>

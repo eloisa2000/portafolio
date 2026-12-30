@@ -1,0 +1,161 @@
+---
+// Transición entre la grilla y un proyecto: la miniatura crece hasta ser la portada
+// de la página, y al volver se achica hasta su lugar.
+// Usa View Transitions entre documentos. Donde el navegador no las tiene, o si la
+// persona pidió menos movimiento, la página cambia sin animación.
+// Va en el <head>: `pagereveal` ocurre antes del primer pintado.
+---
+
+{/* En línea: el navegador necesita leer esta regla antes del primer pintado */}
+<style is:inline>
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+  }
+</style>
+{/* Espera a que la grilla o la portada estén en el documento para poder ubicarlas */}
+<link rel="expect" href="#page-end" blocking="render" />
+
+<script is:inline>
+  ;(function () {
+    var KEY = 'cover-transition'
+    var norm = function (path) {
+      try { path = decodeURI(path) } catch (e) {}
+      return path.replace(/\/+$/, '') || '/'
+    }
+    var here = norm(location.pathname)
+    var clicked = null
+
+    // La portada de un proyecto en la grilla, buscada por la dirección de su enlace
+    function cardCover(path) {
+      var links = document.querySelectorAll('.project-card a')
+      for (var i = 0; i < links.length; i++) {
+        if (norm(links[i].pathname) === path) return links[i].querySelector('.cover-wrap')
+      }
+      return null
+    }
+    function onScreen(el) {
+      var r = el.getBoundingClientRect()
+      return r.height > 0 && r.bottom > 0 && r.top < innerHeight
+    }
+    function clearNames() {
+      document.querySelectorAll('[data-cover-vt]').forEach(function (el) {
+        el.style.viewTransitionName = ''
+        el.removeAttribute('data-cover-vt')
+      })
+    }
+    function name(el) {
+      clearNames()
+      el.style.viewTransitionName = 'cover'
+      el.setAttribute('data-cover-vt', '')
+    }
+
+    document.addEventListener('click', function (event) {
+      var a = event.target.closest && event.target.closest('a[href]')
+      if (a) clicked = a.href
+    }, true)
+
+    // Al salir: solo se anima si se va de la grilla a un proyecto, o de vuelta
+    window.addEventListener('pageswap', function (event) {
+      try { sessionStorage.removeItem(KEY) } catch (e) {}
+      if (!event.viewTransition) return
+      var to = (event.activation && event.activation.entry && event.activation.entry.url) || clicked
+      var path = to ? norm(new URL(to, location.href).pathname) : ''
+      var hero = document.querySelector('.project-cover')
+      var back = document.querySelector('[data-grid-back]')
+      var el = null
+      var project = ''
+      if (hero) {
+        if (back && norm(back.pathname) === path) { el = hero; project = here }
+      } else {
+        el = cardCover(path)
+        project = path
+      }
+      if (!el || !onScreen(el)) return event.viewTransition.skipTransition()
+      var img = el.querySelector('img')
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify({ project: project, src: (img && img.currentSrc) || '' }))
+      } catch (e) {
+        return event.viewTransition.skipTransition()
+      }
+      name(el)
+    })
+
+    // Al llegar: se marca la imagen que corresponde antes de pintar la página
+    window.addEventListener('pagereveal', function (event) {
+      clicked = null
+      clearNames()
+      var saved = null
+      try {
+        saved = JSON.parse(sessionStorage.getItem(KEY) || 'null')
+        sessionStorage.removeItem(KEY)
+      } catch (e) {}
+      if (!event.viewTransition) return
+      var opening = !!saved && saved.project === here
+      var el = null
+      if (saved) el = opening ? document.querySelector('.project-cover') : cardCover(saved.project)
+      if (el && !opening) {
+        // la grilla vuelve a donde estaba, sin esperar al script que la restaura
+        var card = el.closest('.project-card')
+        try {
+          var grid = JSON.parse(sessionStorage.getItem('grid:' + here) || 'null')
+          if (sessionStorage.getItem('grid:restore') === here && grid) {
+            if ((grid.role || 'all') !== 'all' || (grid.sector || 'all') !== 'all') el = null
+            else window.scrollTo({ top: grid.y || 0, behavior: 'instant' })
+          }
+        } catch (e) {}
+        card.style.transition = 'none'
+        card.classList.add('in-view')
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { card.style.transition = '' })
+        })
+      }
+      if (!el || !onScreen(el)) return event.viewTransition.skipTransition()
+
+      // mientras carga la imagen en su nuevo tamaño se ve la que ya estaba, no la borrosa
+      var frame = el.querySelector('.img-frame')
+      if (frame && saved.src) {
+        frame.style.backgroundImage = 'url("' + saved.src + '")' + (frame.style.backgroundImage ? ', ' + frame.style.backgroundImage : '')
+      }
+      var root = document.documentElement
+      root.classList.add(opening ? 'cover-opening' : 'cover-closing')
+      name(el)
+      var end = function () {
+        root.classList.remove('cover-opening', 'cover-closing')
+        clearNames()
+      }
+      event.viewTransition.ready.catch(function () {})
+      event.viewTransition.finished.then(end, end)
+    })
+  })()
+</script>
+
+<style is:global>
+  html:is(.cover-opening, .cover-closing)::view-transition-old(root),
+  html:is(.cover-opening, .cover-closing)::view-transition-new(root) {
+    animation-duration: 0.35s;
+  }
+
+  ::view-transition-group(cover) {
+    animation-duration: 0.55s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  /* la miniatura y la portada tienen otra proporción: se recortan, no se deforman */
+  ::view-transition-image-pair(cover) {
+    overflow: hidden;
+    animation: cover-corners 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  html.cover-closing::view-transition-image-pair(cover) { animation-direction: reverse; }
+  ::view-transition-old(cover),
+  ::view-transition-new(cover) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation-duration: 0.3s;
+  }
+
+  @keyframes cover-corners {
+    from { border-radius: 8px; }
+    to { border-radius: 0; }
+  }
+</style>
