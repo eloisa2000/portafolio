@@ -2,6 +2,7 @@
 import { createClient } from '@sanity/client'
 import imageUrlBuilder from '@sanity/image-url'
 import type { SanityImageSource } from '@sanity/image-url/lib/types/types'
+import { PREVIEW_PICKS } from './previews'
 
 export const client = createClient({
   projectId: 'wzn09rti',
@@ -60,7 +61,12 @@ const CARD_FIELDS = `
   tags,
   featured,
   coverImage{ ..., ${IMG_META} },
-  // Imágenes que se muestran al hacer hover sobre la portada. Solo las horizontales:
+  // Galería mínima, para las selecciones a mano de previews.ts
+  "galleryImages": gallery[_type == "image" && defined(asset)]{ _key, showInPreview, asset, crop, hotspot },
+  // Lo mismo para los talleres que agrupan sus imágenes por trabajo
+  "workImages": works[]{ _key, "images": items[_type == "image" && defined(asset)]{ _key, asset, crop, hotspot } },
+  // Imágenes que se muestran al hacer hover sobre la portada, si no hay selección a mano
+  // en previews.ts. Solo las horizontales:
   // llenan el marco de la portada sin perder casi nada al recortarse.
   // Van las marcadas en Sanity con "showInPreview"; si no hay ninguna marcada
   // (o ninguna horizontal entre ellas), las primeras 4 horizontales de la galería.
@@ -71,14 +77,32 @@ const CARD_FIELDS = `
   )
 `
 
-function getCollection(type: Collection) {
-  return client.fetch(
+// Cambia las previews automáticas por las elegidas en previews.ts.
+// Lo marcado en Sanity ("showInPreview") manda sobre esa lista.
+function withPicks({ galleryImages, workImages, ...entry }: any) {
+  const images: any[] = [
+    ...(galleryImages ?? []),
+    // el _key de una imagen solo es único dentro de su trabajo
+    ...(workImages ?? []).flatMap((work: any) =>
+      (work.images ?? []).map((img: any) => ({ ...img, _key: `${work._key}/${img._key}` }))
+    ),
+  ]
+  if (images.some((img) => img.showInPreview === true)) return entry
+  const picks = (PREVIEW_PICKS[entry._id] ?? [])
+    .map((key) => images.find((img) => img._key === key))
+    .filter(Boolean)
+  return picks.length > 0 ? { ...entry, previews: picks } : entry
+}
+
+async function getCollection(type: Collection) {
+  const entries = await client.fetch(
     // Los workshops van por fecha, del más reciente al más antiguo; los proyectos, por orden manual
     type === 'workshop'
       ? `*[_type == $type && published != false] | order(year desc, order asc) { ${CARD_FIELDS} }`
       : `*[_type == $type && published != false] | order(featured desc, order asc, year desc) { ${CARD_FIELDS} }`,
     { type }
   )
+  return entries.map(withPicks)
 }
 
 export async function getProjects() {
